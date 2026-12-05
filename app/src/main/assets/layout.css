@@ -1,0 +1,277 @@
+:root {
+    color-scheme: dark;
+    color: #fff;
+    background: #071722;
+    font: 16px system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+button, select {
+    color: inherit;
+    background: linear-gradient(#78572c, #251a10);
+    border: 1px solid #d6ad61;
+    border-radius: 8px;
+    padding: 5px 8px;
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+select option { background: #312414; }
+button:active:not(:disabled) { transform: scale(.97); }
+button:disabled { opacity: .44; cursor: default; }
+
+button:focus-visible, select:focus-visible {
+    outline: 2px solid #fff4bf;
+    outline-offset: 2px;
+}
+
+@media (hover: hover) {
+    button:hover:not(:disabled) { background: #76572c; }
+}
+
+.gold, #menu .menu-actions > button:first-child {
+    background: linear-gradient(#ffe69a, #b77a12);
+    color: #211608;
+    font-weight: 750;
+}
+
+#menu {
+    display: grid;
+    align-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+        max(16px, env(safe-area-inset-bottom)) max(clamp(16px, 5vw, 72px), env(safe-area-inset-left));
+    background: linear-gradient(90deg, #061522ed, #061522a0 42%, #06152212 76%),
+        url(assets/menu.webp) center / cover;
+}
+
+.menu-content { width: min(440px, 68%); }
+
+#menu h1 {
+    margin: 0 0 clamp(12px, 3vh, 28px);
+    color: #ffd477;
+    font: bold clamp(32px, 6vw, 70px)/.98 Georgia, serif;
+    text-shadow: 0 4px 8px #000;
+}
+
+.menu-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.menu-actions button {
+    min-height: 46px;
+    padding: 6px;
+    box-shadow: 0 4px 12px #0009;
+    font-size: clamp(13px, 2vw, 16px);
+    font-weight: 700;
+}
+
+.menu-options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+.menu-options select { min-height: 38px; }
+
+#game {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(220px, 31vw, 330px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "header header" "map actions" "map resources";
+    gap: 4px;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 315px;
+    padding: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right))
+        max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+}
+
+#menu[hidden], #game[hidden] { display: none; }
+
+.game-header, .action-panel, #resources {
+    background: linear-gradient(145deg, #172e3b, #08141e);
+    border: 1px solid #947443;
+    border-radius: 8px;
+}
+
+.game-header {
+    grid-area: header;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "menu status scores save";
+    align-items: center;
+    gap: 4px 8px;
+    padding: 3px 6px;
+    font-size: clamp(12px, 2vw, 15px);
+}
+
+.menu-button { grid-area: menu; width: 40px; }
+.save-button { grid-area: save; }
+.game-header button { min-height: 36px; }
+#status { grid-area: status; overflow-wrap: anywhere; }
+
+#scores {
+    grid-area: scores;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 7px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.board-pane {
+    grid-area: map;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: radial-gradient(ellipse, #179da8, #07516c 60%, #082d45);
+    border-radius: 8px;
+}
+
+#board {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: manipulation;
+}
+
+.tile { stroke: #d9b36b; stroke-width: 1.5; }
+.node, .edge { cursor: pointer; }
+.node-target { fill: transparent; }
+.edge-target { stroke: transparent; stroke-width: 29px; }
+
+.action-panel {
+    grid-area: actions;
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 3px;
+    padding: 4px;
+}
+
+.actions {
+    align-self: center;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(32px, auto);
+    gap: 3px;
+}
+
+.actions button {
+    min-height: clamp(32px, 8vh, 48px);
+    padding: 3px 4px;
+    font-size: clamp(11px, 1.6vw, 14px);
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+}
+
+.actions .gold { grid-column: span 2; }
+
+#log {
+    overflow: auto;
+    overflow-wrap: anywhere;
+    height: 1.35em;
+    font-size: 11px;
+    line-height: 1.35;
+    color: #c4d2db;
+    scrollbar-width: thin;
+}
+
+#resources {
+    grid-area: resources;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+    gap: 3px;
+    padding: 4px;
+}
+
+.resource {
+    position: relative;
+    min-width: 0;
+    height: clamp(44px, 12vh, 72px);
+    overflow: hidden;
+    border: 1px solid #aa8748;
+    border-radius: 6px;
+}
+
+.resource img { width: 100%; height: 100%; object-fit: cover; }
+
+.resource-name {
+    position: absolute;
+    inset: auto 0 0;
+    background: #07141dec;
+    text-align: center;
+    font-size: clamp(9px, 1.35vw, 12px);
+    line-height: 1.15;
+    padding: 2px 0;
+}
+
+.resource-count {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background: #07141ded;
+    color: #ffdc73;
+    border-radius: 4px;
+    padding: 0 3px;
+    font-size: clamp(11px, 1.6vw, 15px);
+}
+
+.card-total {
+    align-self: center;
+    display: grid;
+    justify-items: center;
+    min-width: 19px;
+    color: #ffdc73;
+    font-size: 12px;
+}
+
+@media (orientation: portrait), (max-width: 520px) {
+    #menu {
+        align-items: end;
+        background-image: linear-gradient(0deg, #061522f5, #061522aa 45%, #06152215 78%),
+            url(assets/menu.webp);
+    }
+
+    .menu-content { width: min(440px, 100%); }
+    #menu h1 { font-size: clamp(36px, 10vw, 70px); }
+
+    #game {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(170px, 1fr) auto auto;
+        grid-template-areas: "header" "map" "resources" "actions";
+        min-height: 430px;
+    }
+
+    .game-header {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: "menu status save" ". scores .";
+        gap: 0 6px;
+    }
+
+    .action-panel { grid-template-rows: auto auto; }
+    .actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .actions button { min-height: 44px; font-size: 12px; }
+    .actions .gold { grid-column: auto; }
+    .resource { height: clamp(46px, 9vh, 66px); }
+    .resource-name { font-size: 10px; }
+}
+
+@media (orientation: landscape) and (max-height: 375px) {
+    #menu h1 { font-size: clamp(30px, 6vw, 48px); }
+    .menu-actions button { min-height: 40px; }
+    .menu-options { margin-top: 8px; }
+}

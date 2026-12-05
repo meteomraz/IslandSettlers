@@ -1,11 +1,152 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Island Settlers</title><link rel=manifest href=manifest.json><meta name=theme-color content='#102633'><style>
-*{box-sizing:border-box}body{margin:0;background:#071e2b;color:#fff;font:16px system-ui}button,select{background:linear-gradient(#70532a,#241a10);color:#fff;border:1px solid #d6ad61;border-radius:9px;padding:10px;cursor:pointer;font:inherit}button:hover{background:#a67b36}button:disabled{opacity:.4}h1{color:#ffd477;text-shadow:0 3px 4px #000}#menu{min-height:100vh;background:linear-gradient(90deg,#061522e8,transparent),url(assets/menu.webp) center/cover;padding:5vw}#menu button{display:block;width:240px;margin:10px 0}#game{display:none}header,footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px;background:#102633}main{display:flex;min-height:65vh}#board{flex:1;min-width:0;background:radial-gradient(#1597a8,#062e4d);width:100%;touch-action:manipulation}aside{width:220px;padding:10px;background:#12232e}aside button{display:block;width:100%;margin:5px 0}#log{font-size:12px;max-height:100px;overflow:auto}.gold{background:linear-gradient(#ffdc73,#a96b08);color:#191008;font-weight:bold}.tile{stroke:#d9b36b;stroke-width:2}.node{cursor:pointer}.edge{cursor:pointer}@media(max-width:700px){aside{width:135px;font-size:12px}button{padding:7px}main{min-height:50vh}header,footer{font-size:12px}}
-body{background:#071722}#menu{background-position:center}#menu h1{font-family:Georgia,serif;font-size:clamp(34px,6vw,78px);max-width:620px;line-height:1;text-shadow:0 4px 8px #000}#menu button{box-shadow:0 4px 12px #0009;background:linear-gradient(#78572c,#251a10);font-weight:700}#menu button:first-of-type{background:linear-gradient(#ffe69a,#b77a12);color:#231709}header,footer,aside{background:linear-gradient(145deg,#172e3b,#08141e);border:1px solid #947443}#board{background:radial-gradient(ellipse,#179da8,#07516c 60%,#082d45);filter:drop-shadow(0 5px 12px #0008)}.tile{stroke:#d9b36b;stroke-width:1.5}.resource{position:relative;padding:0;overflow:hidden;width:86px;height:94px}.resource img{width:100%;height:100%;object-fit:cover}.resource span{position:absolute;bottom:0;left:0;right:0;background:#07141de8;font-size:12px;padding:4px}.resource b{color:#ffdc73}footer{justify-content:center}aside button{font-size:14px}button:active{transform:scale(.97)}@media(max-width:700px){main{flex-direction:column}#board{height:55vh}aside{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}aside button{margin:0;font-size:12px}#log{grid-column:1/-1}.resource{width:58px;height:65px}}@media(orientation:landscape) and (max-height:550px){main{flex-direction:row;min-height:0}#board{height:65vh}aside{width:190px;display:grid;grid-template-columns:1fr 1fr;gap:3px}aside button{font-size:11px;padding:4px;margin:0}.resource{height:48px;width:62px}header,footer{padding:3px}} </style></head><body><section id=menu><h1 id=title>ISLAND SETTLERS</h1><select id=lang onchange="language(this.value)"><option value=en>English</option><option value=cs>Čeština</option></select><button onclick="start('ai')" data-t="ai">Play vs AI</button><button onclick="start('local')" data-t="local">Local multiplayer</button><button onclick="start('campaign')" data-t="campaign">Campaign</button><button onclick="load()" data-t="load">Continue</button><label id=diffLabel>Difficulty</label> <select id=diff><option value=0>Easy</option><option value=1 selected>Normal</option><option value=2>Hard</option></select></section><section id=game><header><button onclick="home()">☰</button><b id=status></b><span id=scores></span><button onclick="save()" data-t="save">Save</button></header><main><svg id=board viewBox="0 0 760 620"></svg><aside><button id=roll onclick="roll()" data-t="roll">Roll dice</button><button onclick="choose('road')" data-t="road">Road</button><button onclick="choose('house')" data-t="house">Settlement</button><button onclick="choose('city')" data-t="city">City</button><button onclick="playerTrade()" data-t=peer>Player trade</button><button onclick="trade()" data-t="trade">Bank trade</button><button onclick="buy()" data-t="buy">Development</button><button onclick="playCard()" data-t="card">Play card</button><button class=gold onclick="end()" data-t="end">End turn</button><div id=log></div></aside></main><footer id=resources></footer></section><script>
-const $=id=>document.getElementById(id), colors=['#ed4848','#439cff','#ffd044','#f2f2ef'], icons=['🪵','🧱','🐑','🌾','⛰️'], names=['Wood','Brick','Wool','Grain','Ore'], cz=['Dřevo','Cihly','Vlna','Obilí','Ruda'];let L=localStorage.lang||'en',S,mode='',nodes=[],edges=[],tiles=[],busy=false;const dict={peer:'Obchod s hráčem',ai:'Hra proti AI',local:'Lokální multiplayer',campaign:'Kampaň',load:'Pokračovat',save:'Uložit',roll:'Hodit kostkami',road:'Cesta',house:'Vesnice',city:'Město',trade:'Obchod s bankou',buy:'Rozvojová karta',card:'Zahrát kartu',end:'Konec tahu'};const en={};document.querySelectorAll('[data-t]').forEach(e=>en[e.dataset.t]=e.textContent);function t(a,b){return L==='cs'?b:a}function language(v){L=v;localStorage.lang=v;$('lang').value=v;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=v==='cs'?dict[e.dataset.t]:en[e.dataset.t]);$('title').textContent=t('ISLAND SETTLERS','OSTROVNÍ OSADNÍCI');$('diffLabel').textContent=t('Difficulty','Obtížnost');if(S)draw()}language(L);
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#102633">
+    <title>Island Settlers</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="layout.css">
+</head>
+<body>
+<section id="menu">
+    <div class="menu-content">
+        <h1 id="title">ISLAND SETTLERS</h1>
+        <div class="menu-actions">
+            <button onclick="start('ai')" data-t="ai">Play vs AI</button>
+            <button onclick="start('local')" data-t="local">Local multiplayer</button>
+            <button onclick="start('campaign')" data-t="campaign">Campaign</button>
+            <button onclick="load()" data-t="load">Continue</button>
+        </div>
+        <div class="menu-options">
+            <select id="lang" aria-label="Language / Jazyk" onchange="language(this.value)">
+                <option value="en">English</option>
+                <option value="cs">Čeština</option>
+            </select>
+            <label id="diffLabel" for="diff">Difficulty</label>
+            <select id="diff">
+                <option value="0">Easy</option>
+                <option value="1" selected>Normal</option>
+                <option value="2">Hard</option>
+            </select>
+        </div>
+    </div>
+</section>
+<section id="game" hidden>
+    <header class="game-header">
+        <button class="menu-button" onclick="home()" aria-label="Menu">☰</button>
+        <b id="status"></b>
+        <span id="scores"></span>
+        <button class="save-button" onclick="save()" data-t="save">Save</button>
+    </header>
+    <main class="board-pane">
+        <svg id="board" viewBox="82 24 596 550"></svg>
+    </main>
+    <footer id="resources"></footer>
+    <aside class="action-panel">
+        <div class="actions">
+            <button id="roll" onclick="roll()" data-t="roll">Roll dice</button>
+            <button onclick="choose('road')" data-t="road">Road</button>
+            <button onclick="choose('house')" data-t="house">Settlement</button>
+            <button onclick="choose('city')" data-t="city">City</button>
+            <button onclick="playerTrade()" data-t="peer">Player trade</button>
+            <button onclick="trade()" data-t="trade">Bank trade</button>
+            <button onclick="buy()" data-t="buy">Development</button>
+            <button onclick="playCard()" data-t="card">Play card</button>
+            <button class="gold" onclick="end()" data-t="end">End turn</button>
+        </div>
+        <div id="log"></div>
+    </aside>
+</section>
+<script>
+const $=id=>document.getElementById(id), colors=['#ed4848','#439cff','#ffd044','#f2f2ef'], icons=['🪵','🧱','🐑','🌾','⛰️'], names=['Wood','Brick','Wool','Grain','Ore'], cz=['Dřevo','Cihly','Vlna','Obilí','Ruda'];let L=localStorage.lang||'en',S,mode='',nodes=[],edges=[],tiles=[],busy=false;const dict={peer:'Obchod s hráčem',ai:'Hra proti AI',local:'Lokální multiplayer',campaign:'Kampaň',load:'Pokračovat',save:'Uložit',roll:'Hodit kostkami',road:'Cesta',house:'Vesnice',city:'Město',trade:'Obchod s bankou',buy:'Rozvojová karta',card:'Zahrát kartu',end:'Konec tahu'};const en={};document.querySelectorAll('[data-t]').forEach(e=>en[e.dataset.t]=e.textContent);function t(a,b){return L==='cs'?b:a}function language(v){L=v;localStorage.lang=v;document.documentElement.lang=v;$('lang').value=v;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=v==='cs'?dict[e.dataset.t]:en[e.dataset.t]);$('title').textContent=t('ISLAND SETTLERS','OSTROVNÍ OSADNÍCI');$('diffLabel').textContent=t('Difficulty','Obtížnost');if(S)draw()}language(L);
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}function geometry(){nodes=[];edges=[];tiles=[];let map={},em={};for(let q=-2;q<=2;q++)for(let r=-2;r<=2;r++)if(Math.abs(q+r)<=2){let x=380+Math.sqrt(3)*62*(q+r/2),y=310+93*r,vs=[];for(let k=0;k<6;k++){let a=(60*k-30)*Math.PI/180,X=x+62*Math.cos(a),Y=y+62*Math.sin(a),key=Math.round(X)+','+Math.round(Y);if(map[key]===undefined){map[key]=nodes.length;nodes.push({x:X,y:Y,ts:[]})}let n=map[key];vs.push(n);nodes[n].ts.push(tiles.length)}for(let k=0;k<6;k++){let a=vs[k],b=vs[(k+1)%6],key=[a,b].sort().join(',');if(em[key]===undefined){em[key]=edges.length;edges.push({a,b})}}tiles.push({x,y,vs})}}geometry();
 function start(m){busy=false;let types=shuffle([0,0,0,0,1,1,1,2,2,2,2,3,3,3,3,4,4,4,5]),nums=shuffle([2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12]);S={m,level:+$('diff').value,p:0,turn:0,setup:0,phase:'house',rolled:false,types,nums:types.map(x=>x===5?0:nums.pop()),robber:types.indexOf(5),houses:{},roads:{},players:Array.from({length:4},()=>({r:[0,0,0,0,0],cards:[],knights:0,vp:0})),deck:shuffle([...Array(14).fill('knight'),...Array(5).fill('point'),...Array(2).fill('roads'),...Array(2).fill('plenty'),...Array(2).fill('monopoly')]),log:[],target:m==='campaign'?6:10};show();draw();ai()}
-function show(){$('menu').style.display='none';$('game').style.display='block'}function home(){save();$('game').style.display='none';$('menu').style.display='block'}function save(){if(S)localStorage.setItem('islandSave',JSON.stringify(S))}function load(){try{S=JSON.parse(localStorage.islandSave);if(S){show();draw();ai()}}catch{}}function log(s){S.log.unshift(s);S.log=S.log.slice(0,12)}function P(){return S.players[S.p]}function adjacent(n){return edges.filter(e=>e.a===n||e.b===n).map(e=>e.a===n?e.b:e.a)}function validHouse(n){return !S.houses[n]&&!adjacent(n).some(x=>S.houses[x])&&(S.setup<8||edges.some((e,i)=>S.roads[i]===S.p&&(e.a===n||e.b===n)))}function validRoad(i){let e=edges[i];return S.roads[i]===undefined&&(S.setup<8?[e.a,e.b].includes(S.last):[e.a,e.b].some(n=>S.houses[n]?.p===S.p||(!S.houses[n]&&edges.some((f,j)=>S.roads[j]===S.p&&(f.a===n||f.b===n)))))}const costs={road:[1,1,0,0,0],house:[1,1,1,1,0],city:[0,0,0,2,3],dev:[0,0,1,1,1]};function pay(k){let c=costs[k];if(!c.every((v,i)=>P().r[i]>=v))return false;c.forEach((v,i)=>P().r[i]-=v);return true}function count(k,p){return Object.values(S.houses).filter(h=>h.p===p&&h.k===k).length}function place(n){if(S.phase==='house'&&validHouse(n)&&count('house',S.p)<5&&(S.setup<8||pay('house'))){S.houses[n]={p:S.p,k:'house'};S.last=n;if(S.setup<8){if(S.setup>=4)nodes[n].ts.forEach(i=>{if(S.types[i]<5)P().r[S.types[i]]++});S.phase='road'}else S.phase='';}else if(S.phase==='city'&&S.houses[n]?.p===S.p&&S.houses[n].k==='house'&&count('city',S.p)<4&&pay('city')){S.houses[n].k='city';S.phase=''}draw();ai()}function road(i){if(S.phase!=='road'||!validRoad(i)||Object.values(S.roads).filter(p=>p===S.p).length>=15)return;if(S.setup>=8&&!S.free&&!pay('road'))return;S.roads[i]=S.p;if(S.free)S.free--;if(S.setup<8){S.setup++;S.p=[0,1,2,3,3,2,1,0,0][S.setup];S.phase=S.setup<8?'house':''}else S.phase=S.free?'road':'';draw();ai()}function choose(k){if(S.setup>=8&&S.rolled&&!S.winner&&S.phase!=='robber'&&!S.free){S.phase=k;draw()}}function roll(){if(S.setup<8||S.rolled||S.winner)return;let a=1+(Math.random()*6|0),b=1+(Math.random()*6|0),v=a+b;S.rolled=true;S.dice=v;log('🎲 '+a+' + '+b+' = '+v);if(v===7){S.players.forEach(p=>{let total=p.r.reduce((a,b)=>a+b,0);if(total>7)for(let i=0;i<Math.floor(total/2);i++){let j=p.r.findIndex(x=>x===Math.max(...p.r));p.r[j]--}});S.phase='robber'}else tiles.forEach((tile,i)=>{if(S.nums[i]===v&&i!==S.robber)tile.vs.forEach(n=>{let h=S.houses[n];if(h)S.players[h.p].r[S.types[i]]+=h.k==='city'?2:1})});draw()}function robber(i){if(S.phase!=='robber'||i===S.robber)return;S.robber=i;let victims=tiles[i].vs.map(n=>S.houses[n]?.p).filter(p=>p!==undefined&&p!==S.p&&S.players[p].r.some(Boolean));if(victims.length){let r=S.players[victims[0]].r,j=shuffle([0,1,2,3,4]).find(j=>r[j]);r[j]--;P().r[j]++}S.phase='';draw()}function trade(){if(!S.rolled||S.setup<8||S.phase==='robber')return;let a=Number(prompt(t('Give resource 1–5 (4 units)','Odevzdej surovinu 1–5 (4 kusy)')))-1,b=Number(prompt(t('Receive resource 1–5','Získej surovinu 1–5')))-1;if(a>=0&&a<5&&b>=0&&b<5&&a!==b&&P().r[a]>=4){P().r[a]-=4;P().r[b]++;draw()}}function playerTrade(){if(!S.rolled||S.phase==='robber'||busy)return;let p=Number(prompt(t('Player 1–4','Hráč 1–4')))-1,a=Number(prompt(t('Give resource 1–5','Nabídni surovinu 1–5')))-1,b=Number(prompt(t('Receive resource 1–5','Získej surovinu 1–5')))-1;if(![p,a,b].every(Number.isInteger)||p<0||p>3||p===S.p||a<0||a>4||b<0||b>4||a===b||!P().r[a]||!S.players[p].r[b])return;if(S.m==='local'?!confirm(t('Other player: accept?','Druhý hráč: přijmout?')):S.players[p].r[b]<2)return;P().r[a]--;P().r[b]++;S.players[p].r[a]++;S.players[p].r[b]--;draw()}function buy(){if(S.rolled&&S.phase!=='robber'&&S.deck.length&&pay('dev')){let c=S.deck.pop();if(c==='point')P().vp++;else P().cards.push({c,turn:S.turn});draw()}}function playCard(){if(!S.rolled||S.played||S.phase==='robber')return;let i=P().cards.findIndex(c=>c.turn<S.turn);if(i<0)return;let c=P().cards.splice(i,1)[0].c;S.played=true;if(c==='knight'){P().knights++;S.phase='robber'}if(c==='roads'){S.free=2;S.phase='road'}if(c==='plenty'){for(let k=0;k<2;k++){let j=busy?3+k:Number(prompt(t('Resource 1–5','Surovina 1–5'),String(4+k)))-1;P().r[Number.isInteger(j)&&j>=0&&j<5?j:3]++}}if(c==='monopoly'){let j=busy?3:Number(prompt(t('Resource 1–5','Surovina 1–5'), '4'))-1;if(!Number.isInteger(j)||j<0||j>4)j=3;S.players.forEach((p,i)=>{if(i!==S.p){P().r[j]+=p.r[j];p.r[j]=0}})}draw()}function end(){if(!S.rolled||S.setup<8||S.phase==='robber'||S.winner)return;S.p=(S.p+1)%4;S.turn++;S.rolled=false;S.played=false;S.free=0;S.phase='';draw();save();ai()}
+function show(){$('menu').hidden=true;$('game').hidden=false}function home(){save();$('game').hidden=true;$('menu').hidden=false}function save(){if(S)localStorage.setItem('islandSave',JSON.stringify(S))}function load(){try{S=JSON.parse(localStorage.islandSave);if(S){show();draw();ai()}}catch{}}function log(s){S.log.unshift(s);S.log=S.log.slice(0,12)}function P(){return S.players[S.p]}function adjacent(n){return edges.filter(e=>e.a===n||e.b===n).map(e=>e.a===n?e.b:e.a)}function validHouse(n){return !S.houses[n]&&!adjacent(n).some(x=>S.houses[x])&&(S.setup<8||edges.some((e,i)=>S.roads[i]===S.p&&(e.a===n||e.b===n)))}function validRoad(i){let e=edges[i];return S.roads[i]===undefined&&(S.setup<8?[e.a,e.b].includes(S.last):[e.a,e.b].some(n=>S.houses[n]?.p===S.p||(!S.houses[n]&&edges.some((f,j)=>S.roads[j]===S.p&&(f.a===n||f.b===n)))))}const costs={road:[1,1,0,0,0],house:[1,1,1,1,0],city:[0,0,0,2,3],dev:[0,0,1,1,1]};function pay(k){let c=costs[k];if(!c.every((v,i)=>P().r[i]>=v))return false;c.forEach((v,i)=>P().r[i]-=v);return true}function count(k,p){return Object.values(S.houses).filter(h=>h.p===p&&h.k===k).length}function place(n){if(S.phase==='house'&&validHouse(n)&&count('house',S.p)<5&&(S.setup<8||pay('house'))){S.houses[n]={p:S.p,k:'house'};S.last=n;if(S.setup<8){if(S.setup>=4)nodes[n].ts.forEach(i=>{if(S.types[i]<5)P().r[S.types[i]]++});S.phase='road'}else S.phase='';}else if(S.phase==='city'&&S.houses[n]?.p===S.p&&S.houses[n].k==='house'&&count('city',S.p)<4&&pay('city')){S.houses[n].k='city';S.phase=''}draw();ai()}function road(i){if(S.phase!=='road'||!validRoad(i)||Object.values(S.roads).filter(p=>p===S.p).length>=15)return;if(S.setup>=8&&!S.free&&!pay('road'))return;S.roads[i]=S.p;if(S.free)S.free--;if(S.setup<8){S.setup++;S.p=[0,1,2,3,3,2,1,0,0][S.setup];S.phase=S.setup<8?'house':''}else S.phase=S.free?'road':'';draw();ai()}function choose(k){if(S.setup>=8&&S.rolled&&!S.winner&&S.phase!=='robber'&&!S.free){S.phase=k;draw()}}function roll(){if(S.setup<8||S.rolled||S.winner)return;let a=1+(Math.random()*6|0),b=1+(Math.random()*6|0),v=a+b;S.rolled=true;S.dice=v;log('🎲 '+a+' + '+b+' = '+v);if(v===7){S.players.forEach(p=>{let total=p.r.reduce((a,b)=>a+b,0);if(total>7)for(let i=0;i<Math.floor(total/2);i++){let j=p.r.findIndex(x=>x===Math.max(...p.r));p.r[j]--}});S.phase='robber'}else tiles.forEach((tile,i)=>{if(S.nums[i]===v&&i!==S.robber)tile.vs.forEach(n=>{let h=S.houses[n];if(h)S.players[h.p].r[S.types[i]]+=h.k==='city'?2:1})});draw()}function robber(i){if(S.phase!=='robber'||i===S.robber)return;S.robber=i;let victims=tiles[i].vs.map(n=>S.houses[n]?.p).filter(p=>p!==undefined&&p!==S.p&&S.players[p].r.some(Boolean));if(victims.length){let r=S.players[victims[0]].r,j=shuffle([0,1,2,3,4]).find(j=>r[j]);r[j]--;P().r[j]++}S.phase='';draw()}function trade(){if(!S.rolled||S.setup<8||S.phase==='robber')return;let a=Number(prompt(t('Give resource 1–5 (4 units)','Odevzdej surovinu 1–5 (4 kusy)')))-1,b=Number(prompt(t('Receive resource 1–5','Získej surovinu 1–5')))-1;if(a>=0&&a<5&&b>=0&&b<5&&a!==b&&P().r[a]>=4){P().r[a]-=4;P().r[b]++;draw()}}function playerTrade(){if(!S.rolled||S.phase==='robber'||busy)return;let p=Number(prompt(t('Player 1–4','Hráč 1–4')))-1,a=Number(prompt(t('Give resource 1–5','Nabídni surovinu 1–5')))-1,b=Number(prompt(t('Receive resource 1–5','Získej surovinu 1–5')))-1;if(![p,a,b].every(Number.isInteger)||p<0||p>3||p===S.p||a<0||a>4||b<0||b>4||a===b||!P().r[a]||!S.players[p].r[b])return;if(S.m==='local'?!confirm(t('Other player: accept?','Druhý hráč: přijmout?')):S.players[p].r[b]<2)return;P().r[a]--;P().r[b]++;S.players[p].r[a]++;S.players[p].r[b]--;draw()}function buy(){if(S.rolled&&S.phase!=='robber'&&S.deck.length&&pay('dev')){let c=S.deck.pop();if(c==='point')P().vp++;else P().cards.push({c,turn:S.turn});draw()}}function playCard(){if(!S.rolled||S.played||S.phase==='robber')return;let i=P().cards.findIndex(c=>c.turn<S.turn);if(i<0)return;let c=P().cards.splice(i,1)[0].c;S.played=true;if(c==='knight'){P().knights++;S.phase='robber'}if(c==='roads'){S.free=2;S.phase='road'}if(c==='plenty'){for(let k=0;k<2;k++){let j=busy?3+k:Number(prompt(t('Resource 1–5','Surovina 1–5'),String(4+k)))-1;P().r[Number.isInteger(j)&&j>=0&&j<5?j:3]++}}if(c==='monopoly'){let j=busy?3:Number(prompt(t('Resource 1–5','Surovina 1–5'), '4'))-1;if(!Number.isInteger(j)||j<0||j>4)j=3;S.players.forEach((p,i)=>{if(i!==S.p){P().r[j]+=p.r[j];p.r[j]=0}})}draw()}function end(){if(!S.rolled||S.setup<8||S.phase==='robber'||S.winner)return;S.p=(S.p+1)%4;S.turn++;S.rolled=false;S.played=false;S.free=0;S.phase='';draw();save();ai()}
 function longest(p){let best=0;function dfs(n,used){best=Math.max(best,used.size);if(used.size&&S.houses[n]&&S.houses[n].p!==p)return;edges.forEach((e,i)=>{if(S.roads[i]===p&&!used.has(i)&&(e.a===n||e.b===n)){used.add(i);dfs(e.a===n?e.b:e.a,used);used.delete(i)}})}nodes.forEach((_,n)=>dfs(n,new Set));return best}function points(p){let ls=S.players.map((_,i)=>longest(i)),ks=S.players.map(x=>x.knights);return count('house',p)+2*count('city',p)+S.players[p].vp+(ls[p]>=5&&ls.filter(x=>x>=ls[p]).length===1?2:0)+(ks[p]>=3&&ks.filter(x=>x>=ks[p]).length===1?2:0)}
-function draw(){if(!S)return;let s='<defs>'+[0,1,2,3,4,5].map((x)=>`<pattern id="p${x}" width="1" height="1" patternContentUnits="objectBoundingBox"><image href="assets/${[0,2,4,1,3,5][x]}.webp" width="1" height="1" preserveAspectRatio="xMidYMid slice"/></pattern>`).join('')+'</defs>';tiles.forEach((a,i)=>{s+=`<polygon class="tile" points="${a.vs.map(n=>nodes[n].x+','+nodes[n].y).join(' ')}" fill="url(#p${S.types[i]})" onclick="robber(${i})"/><circle cx="${a.x}" cy="${a.y}" r="19" fill="#e9c78b" pointer-events="none"/><text x="${a.x}" y="${a.y+6}" text-anchor="middle" font-size="20" fill="#291d12" pointer-events="none">${S.robber===i?'♟':S.nums[i]||''}</text>`});edges.forEach((e,i)=>{let a=nodes[e.a],b=nodes[e.b],p=S.roads[i];if(p!==undefined||S.phase==='road'&&validRoad(i))s+=`<line class="edge" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${p===undefined?'#fff9':colors[p]}" stroke-width="${p===undefined?7:10}" onclick="road(${i})"/>`});nodes.forEach((a,i)=>{let h=S.houses[i];if(h)s+=`<g onclick="place(${i})" class="node"><image href="assets/building${h.p}${h.k==='city'?1:0}.webp" x="${a.x-18}" y="${a.y-29}" width="36" height="36"/><path opacity="0" d="M${a.x-10} ${a.y} l10 -12 10 12 v13 h-20z" fill="${colors[h.p]}" stroke="#352616" stroke-width="2"/>${h.k==='city'?`<rect opacity="0" x="${a.x+5}" y="${a.y-15}" width="9" height="28" fill="${colors[h.p]}" stroke="#352616"/>`:''}</g>`;else if(S.phase==='house'&&validHouse(i))s+=`<circle class="node" cx="${a.x}" cy="${a.y}" r="8" fill="#fff9" stroke="#e9c78b" onclick="place(${i})"/>`});$('board').innerHTML=s;$('board').style.pointerEvents=busy?'none':'';document.querySelectorAll('aside button').forEach(b=>b.disabled=busy||!!S.winner);$('roll').disabled=busy||S.rolled||S.setup<8||!!S.winner;$('scores').innerHTML=S.players.map((_,i)=>`<span style="color:${colors[i]}"> ● P${i+1}: ${points(i)} </span>`).join('');$('status').textContent=`P${S.p+1} · ${S.setup<8?t('Setup','Zakládání'):t('Turn','Tah')+' '+(S.turn+1)} · ${S.dice||'–'} · ${S.phase}`;$('resources').innerHTML=P().r.map((v,i)=>`<button class=resource><img src="assets/res${i}.webp"><span>${L==='cs'?cz[i]:names[i]} <b>${v}</b></span></button>`).join('')+` <span>🃏 ${P().cards.length}</span>`;$('log').textContent=S.log.join(' | ');if(S.setup>=8&&points(S.p)>=S.target&&!S.winner){S.winner=S.p+1;alert(t('Winner: Player ','Vítěz: hráč ')+S.winner);save()}}
-function ai(){if(busy||!S||S.m==='local'||S.p===0||S.winner||$('game').style.display==='none')return;busy=true;document.querySelectorAll('aside button').forEach(b=>b.disabled=true);$('board').style.pointerEvents='none';setTimeout(()=>{if(!S||$('game').style.display==='none'){busy=false;return}if(S.setup<8){if(S.phase==='house'){let a=nodes.map((_,i)=>i).filter(validHouse);let value=n=>nodes[n].ts.reduce((v,i)=>v+(S.nums[i]?6-Math.abs(7-S.nums[i]):0),0)+new Set(nodes[n].ts.map(i=>S.types[i])).size*2;a.sort((x,y)=>value(y)-value(x));if(a.length)place(a[0])}else{let a=edges.findIndex((_,i)=>validRoad(i));if(a>=0)road(a)}busy=false;draw();ai();return}roll();if(S.phase==='robber')robber(tiles.map((_,i)=>i).filter(i=>i!==S.robber).sort((a,b)=>tiles[b].vs.filter(n=>S.houses[n]&&S.houses[n].p!==S.p).length-tiles[a].vs.filter(n=>S.houses[n]&&S.houses[n].p!==S.p).length)[0]);for(let k=0;k<3;k++){let city=Object.keys(S.houses).find(n=>S.houses[n].p===S.p&&S.houses[n].k==='house');if(city!==undefined&&costs.city.every((v,i)=>P().r[i]>=v)){S.phase='city';place(+city);continue}let n=nodes.findIndex((_,i)=>validHouse(i));if(n>=0&&costs.house.every((v,i)=>P().r[i]>=v)){S.phase='house';place(n);continue}let e=edges.findIndex((_,i)=>validRoad(i));if(e>=0&&costs.road.every((v,i)=>P().r[i]>=v)){S.phase='road';road(e);continue}buy();break}busy=false;end()},450)}
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
+function draw() {
+    if (!S) return;
+
+    const tileArt = [0, 2, 4, 1, 3, 5];
+    let boardMarkup = '<defs>' + tileArt.map((art, i) => `
+        <pattern id="p${i}" width="1" height="1" patternContentUnits="objectBoundingBox">
+            <image href="assets/${art}.webp" width="1" height="1" preserveAspectRatio="xMidYMid slice"/>
+        </pattern>`).join('') + '</defs>';
+
+    tiles.forEach((tile, i) => {
+        const corners = tile.vs.map(index => `${nodes[index].x},${nodes[index].y}`).join(' ');
+        const number = S.robber === i ? '♟' : S.nums[i] || '';
+        boardMarkup += `
+            <polygon class="tile" points="${corners}" fill="url(#p${S.types[i]})" onclick="robber(${i})"/>
+            <circle cx="${tile.x}" cy="${tile.y}" r="19" fill="#e9c78b" pointer-events="none"/>
+            <text x="${tile.x}" y="${tile.y + 6}" text-anchor="middle" font-size="20"
+                fill="#291d12" pointer-events="none">${number}</text>`;
+    });
+
+    edges.forEach((edge, i) => {
+        const owner = S.roads[i];
+        const start = nodes[edge.a];
+        const end = nodes[edge.b];
+        const line = `x1="${start.x}" y1="${start.y}" x2="${end.x}" y2="${end.y}"`;
+        if (owner !== undefined) {
+            boardMarkup += `<line ${line} stroke="${colors[owner]}" stroke-width="10"/>`;
+        } else if (S.phase === 'road' && validRoad(i)) {
+            boardMarkup += `<g class="edge" onclick="road(${i})">
+                <line class="edge-target" ${line}/>
+                <line ${line} stroke="#fff9" stroke-width="7"/>
+            </g>`;
+        }
+    });
+
+    nodes.forEach((node, i) => {
+        const building = S.houses[i];
+        const center = `cx="${node.x}" cy="${node.y}"`;
+        const target = `<circle class="node-target" ${center} r="22"/>`;
+        if (building) {
+            const level = building.k === 'city' ? 1 : 0;
+            boardMarkup += `<g class="node" onclick="place(${i})">${target}
+                <image href="assets/building${building.p}${level}.webp"
+                    x="${node.x - 18}" y="${node.y - 29}" width="36" height="36"/>
+            </g>`;
+        } else if (S.phase === 'house' && validHouse(i)) {
+            boardMarkup += `<g class="node" onclick="place(${i})">${target}
+                <circle ${center} r="8" fill="#fff9" stroke="#e9c78b"/>
+            </g>`;
+        }
+    });
+
+    $('board').innerHTML = boardMarkup;
+    $('board').style.pointerEvents = busy ? 'none' : '';
+    document.querySelectorAll('aside button').forEach(button => button.disabled = busy || !!S.winner);
+    $('roll').disabled = busy || S.rolled || S.setup < 8 || !!S.winner;
+    $('scores').innerHTML = S.players.map((_, i) =>
+        `<span style="color:${colors[i]}">● P${i + 1}: ${points(i)}</span>`).join('');
+
+    const round = S.setup < 8 ? t('Setup', 'Zakládání') : `${t('Turn', 'Tah')} ${S.turn + 1}`;
+    const phases = {
+        house: t('Settlement', 'Vesnice'), road: t('Road', 'Cesta'),
+        city: t('City', 'Město'), robber: t('Robber', 'Zloděj')
+    };
+    $('status').textContent = [`P${S.p + 1}`, round, S.dice || '–', phases[S.phase]].filter(Boolean).join(' · ');
+
+    const player = P();
+    const resourceNames = L === 'cs' ? cz : names;
+    $('resources').innerHTML = player.r.map((amount, i) => `<div class="resource">
+        <img src="assets/res${i}.webp" alt="">
+        <span class="resource-name">${resourceNames[i]}</span>
+        <b class="resource-count">${amount}</b>
+    </div>`).join('') + `<div class="card-total">
+        <span aria-hidden="true">🃏</span>
+        <b aria-label="${t('Cards', 'Karty')}: ${player.cards.length}">${player.cards.length}</b>
+    </div>`;
+    $('log').textContent = S.log.join(' | ');
+    if (S.setup >= 8 && points(S.p) >= S.target && !S.winner) {
+        S.winner = S.p + 1;
+        alert(t('Winner: Player ', 'Vítěz: hráč ') + S.winner);
+        save();
+    }
+}
+function ai(){if(busy||!S||S.m==='local'||S.p===0||S.winner||$('game').hidden)return;busy=true;document.querySelectorAll('aside button').forEach(b=>b.disabled=true);$('board').style.pointerEvents='none';setTimeout(()=>{if(!S||$('game').hidden){busy=false;return}if(S.setup<8){if(S.phase==='house'){let a=nodes.map((_,i)=>i).filter(validHouse);let value=n=>nodes[n].ts.reduce((v,i)=>v+(S.nums[i]?6-Math.abs(7-S.nums[i]):0),0)+new Set(nodes[n].ts.map(i=>S.types[i])).size*2;a.sort((x,y)=>value(y)-value(x));if(a.length)place(a[0])}else{let a=edges.findIndex((_,i)=>validRoad(i));if(a>=0)road(a)}busy=false;draw();ai();return}roll();if(S.phase==='robber')robber(tiles.map((_,i)=>i).filter(i=>i!==S.robber).sort((a,b)=>tiles[b].vs.filter(n=>S.houses[n]&&S.houses[n].p!==S.p).length-tiles[a].vs.filter(n=>S.houses[n]&&S.houses[n].p!==S.p).length)[0]);for(let k=0;k<3;k++){let city=Object.keys(S.houses).find(n=>S.houses[n].p===S.p&&S.houses[n].k==='house');if(city!==undefined&&costs.city.every((v,i)=>P().r[i]>=v)){S.phase='city';place(+city);continue}let n=nodes.findIndex((_,i)=>validHouse(i));if(n>=0&&costs.house.every((v,i)=>P().r[i]>=v)){S.phase='house';place(n);continue}let e=edges.findIndex((_,i)=>validRoad(i));if(e>=0&&costs.road.every((v,i)=>P().r[i]>=v)){S.phase='road';road(e);continue}buy();break}busy=false;end()},450)}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>

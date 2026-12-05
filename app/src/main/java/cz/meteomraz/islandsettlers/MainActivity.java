@@ -2,11 +2,15 @@ package cz.meteomraz.islandsettlers;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.DisplayCutout;
 import android.view.View;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 
 public class MainActivity extends Activity {
     private void enterFullscreen() {
@@ -32,7 +36,23 @@ public class MainActivity extends Activity {
         webView.getSettings().setAllowUniversalAccessFromFileURLs(false);
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
-        setContentView(webView);
+
+        FrameLayout content = new FrameLayout(this);
+        content.setBackgroundColor(Color.rgb(7, 23, 34));
+        content.addView(webView);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            content.setOnApplyWindowInsetsListener((view, insets) -> {
+                DisplayCutout cutout = insets.getDisplayCutout();
+                if (cutout == null) {
+                    view.setPadding(0, 0, 0, 0);
+                    return insets;
+                }
+                view.setPadding(cutout.getSafeInsetLeft(), cutout.getSafeInsetTop(),
+                        cutout.getSafeInsetRight(), cutout.getSafeInsetBottom());
+                return insets.consumeDisplayCutout();
+            });
+        }
+        setContentView(content);
         webView.loadUrl("file:///android_asset/index.html");
     }
 
